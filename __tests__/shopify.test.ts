@@ -77,4 +77,11 @@ describe('shopifyFetch', () => {
     const callBody = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)
     expect(callBody.variables).toEqual({ id: 'gid://shopify/Order/1' })
   })
+
+  it('lanza error cuando faltan variables de entorno', async () => {
+    delete process.env.SHOPIFY_SHOP_DOMAIN
+    await expect(shopifyFetch('{ shop { name } }')).rejects.toThrow(
+      'Missing required env vars'
+    )
+  })
 })

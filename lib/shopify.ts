@@ -7,19 +7,29 @@ import type {
   ShopifyOrderDetail,
 } from '@/types/shopify'
 
+const PAGE_SIZE = 50 // Shopify Admin API max is 250; 50 is a practical page size
+
 export async function shopifyFetch<T>(
   query: string,
   variables?: Record<string, unknown>
 ): Promise<T> {
-  const endpoint = `https://${process.env.SHOPIFY_SHOP_DOMAIN}/admin/api/2026-04/graphql.json`
+  const domain = process.env.SHOPIFY_SHOP_DOMAIN
+  const token = process.env.SHOPIFY_ACCESS_TOKEN
+  if (!domain || !token) {
+    throw new Error(
+      'Missing required env vars: SHOPIFY_SHOP_DOMAIN and SHOPIFY_ACCESS_TOKEN must be set'
+    )
+  }
+  const endpoint = `https://${domain}/admin/api/2026-04/graphql.json`
+
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Shopify-Access-Token': process.env.SHOPIFY_ACCESS_TOKEN!,
+      'X-Shopify-Access-Token': token,
     },
     body: JSON.stringify({ query, variables }),
-    cache: 'no-store',
+    cache: 'no-store', // Next.js: disable fetch cache so each request gets live data
   })
 
   if (!response.ok) {
@@ -28,7 +38,10 @@ export async function shopifyFetch<T>(
 
   const json = await response.json()
   if (json.errors) {
-    throw new Error(`Shopify GraphQL error: ${json.errors[0].message}`)
+    const messages = (json.errors as Array<{ message: string }>)
+      .map((e: { message: string }) => e.message)
+      .join('; ')
+    throw new Error(`Shopify GraphQL error: ${messages}`)
   }
 
   return json.data as T
@@ -129,7 +142,7 @@ export async function getOrders(
   after?: string
 ): Promise<{ orders: ShopifyOrder[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } }> {
   const data = await shopifyFetch<ShopifyOrdersResponse>(ORDERS_QUERY, {
-    first: 50,
+    first: PAGE_SIZE,
     after: after ?? null,
   })
   return {
@@ -139,6 +152,9 @@ export async function getOrders(
 }
 
 export async function getOrderById(id: string): Promise<ShopifyOrderDetail | null> {
+  if (!id.startsWith('gid://')) {
+    throw new Error(`Invalid Shopify order ID format. Expected GID (gid://shopify/Order/...), got: "${id}"`)
+  }
   const data = await shopifyFetch<ShopifyOrderDetailResponse>(ORDER_DETAIL_QUERY, { id })
   return data.order
 }
@@ -148,10 +164,12 @@ export async function getInventory(after?: string): Promise<{
   pageInfo: { hasNextPage: boolean; endCursor: string | null }
 }> {
   const data = await shopifyFetch<ShopifyInventoryResponse>(INVENTORY_QUERY, {
-    first: 50,
+    first: PAGE_SIZE,
     after: after ?? null,
   })
 
+  // Note: variants are limited to 100 per product. Products with more variants
+  // will be silently truncated. This is acceptable for most stores.
   const rows: InventoryRow[] = data.products.edges.flatMap(({ node: product }) =>
     product.variants.edges.map(({ node: variant }) => ({
       productTitle: product.title,
