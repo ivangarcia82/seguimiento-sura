@@ -20,6 +20,16 @@ describe('parseUsers', () => {
     const users = parseUsers(' admin : pass1 ')
     expect(users).toEqual({ admin: 'pass1' })
   })
+
+  it('ignora entradas sin dos puntos', () => {
+    const users = parseUsers('admin:pass1,malformed,viewer:pass2')
+    expect(users).toEqual({ admin: 'pass1', viewer: 'pass2' })
+  })
+
+  it('preserva dos puntos dentro de la contraseña', () => {
+    const users = parseUsers('admin:p@ss:word')
+    expect(users).toEqual({ admin: 'p@ss:word' })
+  })
 })
 
 describe('createAuthorize', () => {
