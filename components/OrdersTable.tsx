@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import type { ShopifyOrder } from '@/types/shopify'
+import { formatDate } from '@/lib/format'
 
 interface OrdersTableProps {
   orders: ShopifyOrder[]
@@ -53,16 +54,6 @@ function fulfillmentBadgeClass(status: string): string {
   return map[status] ?? 'bg-gray-100 text-gray-700'
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-MX', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
 function customerName(order: ShopifyOrder): string {
   if (!order.customer) return '—'
   const { firstName, lastName, email } = order.customer
@@ -104,7 +95,9 @@ export default function OrdersTable({ orders, hasNextPage, endCursor }: OrdersTa
     <div>
       {/* Controles */}
       <div className="flex flex-wrap gap-3 mb-4">
+        <label htmlFor="orders-search" className="sr-only">Buscar pedidos</label>
         <input
+          id="orders-search"
           type="text"
           placeholder="Buscar por # orden, cliente o email..."
           value={search}
@@ -112,7 +105,9 @@ export default function OrdersTable({ orders, hasNextPage, endCursor }: OrdersTa
           className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-72"
         />
 
+        <label htmlFor="financial-filter" className="sr-only">Filtrar por estado de pago</label>
         <select
+          id="financial-filter"
           value={financialFilter}
           onChange={(e) => setFinancialFilter(e.target.value)}
           className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -125,7 +120,9 @@ export default function OrdersTable({ orders, hasNextPage, endCursor }: OrdersTa
           ))}
         </select>
 
+        <label htmlFor="fulfillment-filter" className="sr-only">Filtrar por estado de envío</label>
         <select
+          id="fulfillment-filter"
           value={fulfillmentFilter}
           onChange={(e) => setFulfillmentFilter(e.target.value)}
           className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -143,10 +140,16 @@ export default function OrdersTable({ orders, hasNextPage, endCursor }: OrdersTa
         </span>
       </div>
 
+      {orders.length >= 50 && (
+        <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-3">
+          Los filtros aplican sobre los {orders.length} pedidos cargados. Usa &quot;Cargar más&quot; para ver pedidos anteriores.
+        </p>
+      )}
+
       {/* Tabla */}
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm" aria-label="Tabla de pedidos">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="text-left px-4 py-3 font-medium text-gray-600">Orden</th>

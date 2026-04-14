@@ -153,7 +153,7 @@ export async function getOrders(
 
 export async function getOrderById(id: string): Promise<ShopifyOrderDetail | null> {
   if (!id.startsWith('gid://')) {
-    throw new Error(`Invalid Shopify order ID format. Expected GID (gid://shopify/Order/...), got: "${id}"`)
+    throw new Error('El ID de pedido no tiene el formato esperado.')
   }
   const data = await shopifyFetch<ShopifyOrderDetailResponse>(ORDER_DETAIL_QUERY, { id })
   return data.order

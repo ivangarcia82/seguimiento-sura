@@ -40,7 +40,9 @@ export default function InventoryTable({ rows, hasNextPage, endCursor }: Invento
     <div>
       {/* Controles */}
       <div className="flex flex-wrap gap-3 mb-4 items-center">
+        <label htmlFor="inventory-search" className="sr-only">Buscar en inventario</label>
         <input
+          id="inventory-search"
           type="text"
           placeholder="Buscar por producto, variante o SKU..."
           value={search}
@@ -51,6 +53,12 @@ export default function InventoryTable({ rows, hasNextPage, endCursor }: Invento
           {filtered.length} de {rows.length} variantes
         </span>
       </div>
+
+      {rows.length >= 50 && (
+        <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-3">
+          La búsqueda aplica sobre las {rows.length} variantes cargadas. Usa &quot;Cargar más&quot; para ver más productos.
+        </p>
+      )}
 
       {/* Leyenda */}
       <div className="flex gap-4 mb-3 text-xs text-gray-500">
@@ -65,7 +73,7 @@ export default function InventoryTable({ rows, hasNextPage, endCursor }: Invento
       {/* Tabla */}
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm" aria-label="Tabla de inventario">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="text-left px-4 py-3 font-medium text-gray-600">Producto</th>
@@ -85,7 +93,7 @@ export default function InventoryTable({ rows, hasNextPage, endCursor }: Invento
               ) : (
                 filtered.map((row, i) => (
                   <tr
-                    key={i}
+                    key={`${row.productTitle}-${row.variantTitle}-${row.sku}`}
                     className={`border-b border-gray-100 ${row.stock === 0 ? 'bg-red-50' : 'hover:bg-gray-50'} transition-colors`}
                   >
                     <td className="px-4 py-3 text-gray-900 font-medium">{row.productTitle}</td>

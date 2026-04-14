@@ -1,24 +1,11 @@
 import { getOrderById } from '@/lib/shopify'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import type { ShopifyAddress } from '@/types/shopify'
+import type { ShopifyAddress, ShopifyOrderDetail } from '@/types/shopify'
+import { formatDateLong, formatMoney } from '@/lib/format'
 
 interface OrderDetailPageProps {
   params: Promise<{ id: string }>
-}
-
-function formatMoney(amount: string, currency: string): string {
-  return `${currency} ${Number(amount).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-MX', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 function AddressBlock({ address, title }: { address: ShopifyAddress | null; title: string }) {
@@ -45,7 +32,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   const { id } = await params
   const shopifyId = decodeURIComponent(id)
 
-  let order
+  let order: ShopifyOrderDetail | null = null
   try {
     order = await getOrderById(shopifyId)
   } catch (err) {
@@ -78,7 +65,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
           </Link>
           <h2 className="text-xl font-semibold text-gray-900">{order.name}</h2>
         </div>
-        <p className="text-sm text-gray-500">{formatDate(order.createdAt)}</p>
+        <p className="text-sm text-gray-500">{formatDateLong(order.createdAt)}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
@@ -158,7 +145,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             Productos ({order.lineItems.edges.length})
           </p>
         </div>
-        <table className="w-full text-sm">
+        <table className="w-full text-sm" aria-label="Productos del pedido">
           <thead>
             <tr className="bg-gray-50">
               <th className="text-left px-4 py-2 font-medium text-gray-600">Producto</th>
