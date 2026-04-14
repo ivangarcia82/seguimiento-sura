@@ -14,9 +14,9 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
 
-    const form = e.currentTarget
-    const username = (form.elements.namedItem('username') as HTMLInputElement).value
-    const password = (form.elements.namedItem('password') as HTMLInputElement).value
+    const formData = new FormData(e.currentTarget)
+    const username = formData.get('username') as string
+    const password = formData.get('password') as string
 
     const result = await signIn('credentials', {
       username,
@@ -49,6 +49,7 @@ export default function LoginPage() {
               type="text"
               required
               autoComplete="username"
+              disabled={loading}
               className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
@@ -63,12 +64,13 @@ export default function LoginPage() {
               type="password"
               required
               autoComplete="current-password"
+              disabled={loading}
               className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
 
           {error && (
-            <p className="text-red-600 text-sm bg-red-50 border border-red-200 rounded px-3 py-2">
+            <p role="alert" className="text-red-600 text-sm bg-red-50 border border-red-200 rounded px-3 py-2">
               {error}
             </p>
           )}
